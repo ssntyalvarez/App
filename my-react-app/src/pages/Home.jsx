@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useQueries } from '@tanstack/react-query'
 import GameCard, { PlatformList } from '../components/GameCard.jsx'
 import GameImage from '../components/GameImage.jsx'
 import { TaskChecklist } from '../components/Onboarding.jsx'
@@ -8,16 +9,49 @@ import { CardSkeletons, EmptyState, ErrorState, FirebasePending, Spinner } from 
 import { useAuth } from '../context/AuthContext.jsx'
 import { firebaseReady } from '../lib/firebase.js'
 import { formatReleased, gamePath, rawgImage } from '../lib/format.js'
-import { useCommunityStats, useConnections, useDocumentTitle, useFollowingReviews, useGames, useGenres, useHelpful, useRecentReviews } from '../lib/hooks.js'
+import { useCommunityStats, useConnections, useDocumentTitle, useFollowingReviews, useGame, useGames, useGenres, useHelpful, useRecentReviews } from '../lib/hooks.js'
+import { fetchGame } from '../lib/rawg.js'
 
 const iso = (d) => d.toISOString().slice(0, 10)
 const today = new Date()
-// RAWG no tiene notas de Metacritic de los lanzamientos más recientes (casi ninguna desde 2023):
-// el inicio muestra solo juegos con nota, así que los populares se buscan en los últimos 5 años.
-const fiveYearsAgo = new Date(today.getFullYear() - 5, today.getMonth(), today.getDate())
-const LAST_FIVE_YEARS = `${iso(fiveYearsAgo)},${iso(today)}`
 const decadeAgo = new Date(today.getFullYear() - 10, today.getMonth(), today.getDate())
 const LAST_DECADE = `${iso(decadeAgo)},${iso(today)}`
+const yearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate())
+const LAST_YEAR = `${iso(yearAgo)},${iso(today)}`
+
+// Selección del inicio (ids de RAWG). El destacado y los populares se eligen a mano porque
+// el orden de RAWG no refleja lo que se está jugando ahora.
+const FEATURED_ID = 972995 // Grand Theft Auto VI
+const POPULAR_IDS = [
+  1019942, // The Legend of Zelda: Ocarina of Time (2026)
+  1004511, // Resident Evil 9: Requiem
+  1004298, // 007 First Light
+  452650, // Pragmata
+  529829, // Crimson Desert
+  961205, // Phantom Blade Zero
+  983213, // Gears of War: E-Day
+  391403, // Path of Exile 2
+]
+// Primeros de “Mejor puntuados”; después siguen los de RAWG ordenados por nota.
+const TOP_FIRST_IDS = [
+  25097, // The Legend of Zelda: Ocarina of Time (1998)
+  972995, // Grand Theft Auto VI
+]
+
+// Varios juegos por id, en el orden pedido. Comparte la caché con la ficha de cada juego.
+function useGameList(ids) {
+  return useQueries({
+    queries: ids.map((id) => ({ queryKey: ['rawg', 'game', String(id)], queryFn: () => fetchGame(id), staleTime: 24 * 60 * 60 * 1000 })),
+    combine: (results) => ({
+      isPending: results.some((r) => r.isPending),
+      isError: results.every((r) => r.isError),
+      isSuccess: !results.some((r) => r.isPending) && results.some((r) => r.isSuccess),
+      error: results.find((r) => r.error)?.error,
+      refetch: () => results.forEach((r) => r.refetch()),
+      data: { results: results.filter((r) => r.isSuccess).map((r) => r.data) },
+    }),
+  })
+}
 
 function Featured({ game }) {
   const stats = useCommunityStats(game.id)
@@ -27,14 +61,14 @@ function Featured({ game }) {
       {backdrop && <div className="featured__backdrop" style={{ backgroundImage: `url("${backdrop}")` }} aria-hidden="true" />}
       <div className="container featured__inner">
         <div className="featured__text">
-          <p className="eyebrow">Destacado · de los más populares</p>
+          <p className="eyebrow">Destacado · el lanzamiento del momento</p>
           <h1 id="featured-title" className="featured__title">{game.name}</h1>
           <p className="featured__meta">
             <span>{formatReleased(game.released, game.tba)}</span>
             <PlatformList platforms={game.platforms} max={4} />
           </p>
           <div className="featured__scores">
-            <MetacriticScore score={game.metacritic} size="md" />
+            {game.metacritic != null && <MetacriticScore score={game.metacritic} size="md" />}
             {stats.data?.votes > 0 && <CommunityScore stats={stats.data} size="md" />}
           </div>
           <div className="row">
@@ -95,7 +129,7 @@ function Rail({ title, subtitle, query, link }) {
         (query.data.results.length ? (
           <div className="game-grid game-grid--rail">
             {query.data.results.map((g) => (
-              <GameCard key={g.id} game={g} hideEmptyCommunity />
+              <GameCard key={g.id} game={g} hideEmpty />
             ))}
           </div>
         ) : (
@@ -172,43 +206,55 @@ function RecentReviews() {
 }
 
 export default function Home() {
-  const popular = useGames({ ordering: '-added', dates: LAST_FIVE_YEARS, metacritic: '1,100', pageSize: 9 })
+  const featuredGame = useGame(String(FEATURED_ID))
+  const popular = useGameList(POPULAR_IDS)
+  const topFirst = useGameList(TOP_FIRST_IDS)
   const topDecade = useGames({ ordering: '-metacritic', dates: LAST_DECADE, pageSize: 8 })
-  const classics = useGames({ ordering: '-metacritic', pageSize: 8 })
+  const classics = useGames({ ordering: '-metacritic', pageSize: 12 })
+  // Si RAWG no devuelve los elegidos, se muestran los más agregados del último año.
+  const recent = useGames({ ordering: '-added', dates: LAST_YEAR, pageSize: 8 }, { enabled: popular.isError })
+  const popularRail = popular.isError ? recent : popular
   const genres = useGenres()
   useDocumentTitle(null)
 
-  // Destacado: el más popular con imagen (todos tienen nota de Metacritic).
-  const results = popular.data?.results ?? []
-  const featured = results.find((g) => g.image) ?? results[0]
-  const rest = popular.data ? { ...popular, data: { results: popular.data.results.filter((g) => g !== featured).slice(0, 8) } } : popular
+  // Mejor puntuados: los elegidos primero y después los de RAWG, sin repetir.
+  const firstIds = new Set(TOP_FIRST_IDS)
+  const best =
+    topFirst.isPending || topDecade.isPending
+      ? { isPending: true }
+      : {
+          isSuccess: true,
+          data: { results: [...topFirst.data.results, ...(topDecade.data?.results ?? []).filter((g) => !firstIds.has(g.id))].slice(0, 8) },
+        }
+  const featured = featuredGame.data ?? best.data?.results.find((g) => g.image)
+  // Clásicos: sin los juegos que ya aparecen en Mejor puntuados.
+  const shown = new Set((best.data?.results ?? []).map((g) => g.id))
+  const classicsRail = classics.data
+    ? { ...classics, data: { results: classics.data.results.filter((g) => !shown.has(g.id)).slice(0, 8) } }
+    : classics
 
   return (
     <div className="home">
-      {popular.isPending && (
+      {featuredGame.isPending && (
         <div className="featured featured--loading">
           <div className="container"><Spinner label="Cargando destacados…" /></div>
         </div>
       )}
-      {featured ? (
-        <Featured game={featured} />
-      ) : (
-        !popular.isPending && <Intro />
-      )}
+      {featured ? <Featured game={featured} /> : !featuredGame.isPending && !best.isPending && <Intro />}
       <div className="container home__tasks">
         <TaskChecklist />
       </div>
       <FollowingActivity />
-      {popular.isError && (
+      {popularRail.isError && (
         <div className="container">
-          <ErrorState error={popular.error} onRetry={() => popular.refetch()} />
+          <ErrorState error={popularRail.error} onRetry={() => popularRail.refetch()} />
         </div>
       )}
 
-      {!popular.isError && (
+      {!popularRail.isError && (
         <>
-          <Rail title="Populares con nota" subtitle="Los más agregados en RAWG en los últimos 5 años, con nota de Metacritic." query={rest} link="/juegos" />
-          <Rail title="Mejor puntuados de la última década" subtitle="Ordenados por la nota de Metacritic de los últimos 10 años." query={topDecade} link="/juegos?orden=-metacritic" />
+          <Rail title="Populares ahora" subtitle="Los lanzamientos de los que más se habla." query={popularRail} link="/juegos?orden=-released" />
+          <Rail title="Mejor puntuados" subtitle="Las notas más altas de Metacritic." query={best} link="/juegos?orden=-metacritic" />
           {genres.isSuccess && (
             <section className="section container">
               <h2 className="section__title">Explorá por género</h2>
@@ -221,7 +267,7 @@ export default function Home() {
               </ul>
             </section>
           )}
-          <Rail title="Clásicos con mejor nota" subtitle="La nota más alta de Metacritic de todos los tiempos." query={classics} link="/juegos?orden=-metacritic" />
+          <Rail title="Clásicos con mejor nota" subtitle="La nota más alta de Metacritic de todos los tiempos." query={classicsRail} link="/juegos?orden=-metacritic" />
         </>
       )}
       <RecentReviews />

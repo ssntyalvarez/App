@@ -28,6 +28,7 @@ Esta sección resume qué se mejoró o se agregó después de la entrega del 17/
 - **Chat:** en la demostración los mensajes no llegaban. Se encontraron tres fallas y se corrigieron (ver el punto 6).
 - **Inicio:** ahora muestra solo juegos con nota de Metacritic, porque RAWG no tiene la nota de los juegos del último año.
 - **Ficha:** se corrigió el recuadro de “Tu nota personal”, que mostraba el texto corrido hacia arriba.
+- **Inicio con lanzamientos actuales (15/12):** el destacado es GTA VI y la fila “Populares ahora” muestra juegos de 2026 elegidos a mano (Ocarina of Time, Resident Evil 9, 007 First Light, entre otros). RAWG todavía no tiene la nota de Metacritic de GTA VI, así que se cargó a mano (98) en `src/lib/manualScores.js`. Es la única nota que no viene de RAWG.
 
 **Reglas y pruebas:** las reglas de Firestore suman la colección `helpful` y la marca de lectura del chat. Las pruebas pasaron de 34 a 41 unitarias, de 32 a 37 de reglas y de 26 a 28 de punta a punta.
 
@@ -72,7 +73,7 @@ Se usan **Firebase Authentication** (correo y contraseña) y **Cloud Firestore**
 
 **Reglas de seguridad** (`my-react-app/firestore.rules`). Todo lo público se puede leer, pero cada persona solo modifica lo suyo. Las reglas validan tipos, rangos y campos permitidos. La nota tiene que ser un entero de 0 a 10, la reseña tiene que tener entre 10 y 2000 caracteres, no se aceptan campos de correo y el alias tiene que tener un formato válido. Además, el alias se puede cambiar una vez por semana y el chat respeta la opción “quién puede escribirme”. Nadie puede marcar “Me sirvió” en su propia reseña ni votar dos veces, y cada persona solo puede marcar como leída su parte de un chat. Hay **37 pruebas automáticas** de las reglas en el emulador de Firestore.
 
-## 4. Dónde se conecta Firebase y cómo se guardan los datos (para la demostración)
+## 4. Dónde se conecta Firebase y cómo se guardan los datos
 
 - **Configuración:** `my-react-app/src/lib/firebase.js` lee las variables `VITE_FIREBASE_*` con `import.meta.env` e inicializa `auth` y `db`. En Vercel, las variables se cargan en *Settings → Environment Variables*.
 - **Sesión:** `src/context/AuthContext.jsx` maneja el registro, el ingreso, el cierre de sesión y el perfil en tiempo real con `onSnapshot`.
@@ -81,7 +82,7 @@ Se usan **Firebase Authentication** (correo y contraseña) y **Cloud Firestore**
 - **Modificar:** `saveReview` sobre una reseña que ya existe (`updateDoc`), `updateProfile`, `setFeatured` y `markChatRead`.
 - **Eliminar:** `deleteReview`, `removeFromLibrary` y `unfollow`.
 
-**Recorrido para la demostración:** crear una cuenta → opinar sobre un juego → mostrar el documento en Firestore → Datos → editar la nota → recargar la página → eliminar la opinión y ver que desaparece de la base.
+**Cómo comprobarlo:** crear una cuenta → opinar sobre un juego → mostrar el documento en Firestore → Datos → editar la nota → recargar la página → eliminar la opinión y ver que desaparece de la base.
 
 ## 5. Herramientas de IA utilizadas
 

@@ -23,7 +23,7 @@ Esta bitácora registra los **cambios grandes** entre versiones, con capturas de
 | 2 · Mejora de funciones | 20/10 | Perfiles públicos, biblioteca personal, favoritos y destacados. | commits `fe9727a`, `23b9821` |
 | 3 · Refinamiento y publicación | 20/10 a 03/11 | Rediseño visual, datos reales de RAWG, proyecto real de Firebase y publicación en Vercel. | commits `65d2ce3` → `6d18c4f`, PR #2 |
 | 4 · Versión final | 03/11 | Pantallas de acceso con personajes, opiniones estilo Steam, tutorial, parte social, chat, niveles y rediseño del perfil. | PR #3 → PR #9 |
-| 5 · Mejoras para el final | 17/11 a 24/11 | Correcciones después de la demostración, “Me sirvió” en las reseñas, actividad de quienes seguís y mensajes sin leer. | PR #12 → PR #18 |
+| 5 · Mejoras para el final | 17/11 a 15/12 | Correcciones después de la demostración, “Me sirvió” en las reseñas, actividad de quienes seguís y mensajes sin leer. | PR #12 → PR #18 |
 
 ---
 
@@ -175,6 +175,7 @@ Esta versión reúne todo lo que cambió **después de la entrega regular del 17
 - **Chat:** los mensajes no llegaban. Se reprodujo con dos navegadores, se encontraron tres fallas y se agregó una prueba automática (el detalle está en las dificultades de la versión 4).
 - **Inicio solo con juegos con nota:** RAWG no tiene la nota de Metacritic de los juegos del último año, y el inicio se veía vacío.
 - **Recuadro de “Tu nota personal”:** el texto “Sin puntuar” quedaba corrido hacia arriba.
+- **Inicio con lanzamientos actuales (15/12):** el inicio mostraba juegos de hace años porque solo usaba los que tienen nota en RAWG. Ahora el destacado es GTA VI y “Populares ahora” es una selección de juegos de 2026 (Ocarina of Time, Resident Evil 9, 007 First Light, Pragmata, Crimson Desert, entre otros). En esa fila no se muestra el recuadro de nota cuando RAWG no la tiene. La nota de GTA VI (98) la cargó el autor a mano en `src/lib/manualScores.js`, porque RAWG todavía no la tiene. Es la única nota que no viene de RAWG. “Mejor puntuados” arranca con Ocarina of Time (1998) y GTA VI, y sigue con los de RAWG ordenados por nota. Si RAWG no devuelve los juegos elegidos, el inicio vuelve a mostrar los más agregados del último año.
 
 ### “Me sirvió” en las reseñas
 Como en Steam, cada persona puede marcar como útil la reseña de otra. Hay un voto por persona y por reseña, y nadie puede votar la suya. Las opiniones de un juego se pueden ordenar por las más útiles o por las más recientes. El autor ve a cuántas personas les sirvió su reseña.
