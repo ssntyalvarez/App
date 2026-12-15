@@ -121,7 +121,7 @@ npm run test:e2e     # Playwright + emuladores de Auth y Firestore (incluye audi
 - Si Playwright no encuentra su navegador, instalalo con `npx playwright install chromium` o indicá uno existente con `CHROMIUM_PATH=/ruta/a/chrome`.
 - `npm run emulators` levanta Auth + Firestore locales; con `VITE_USE_FIREBASE_EMULATORS=true` en `.env`, `npm run dev` se conecta a ellos.
 
-## Dónde se conecta Firebase (para la demostración)
+## Dónde se conecta Firebase
 
 - **Inicialización:** `src/lib/firebase.js` lee las variables `VITE_FIREBASE_*` con `import.meta.env` y crea `auth` y `db`.
 - **Sesión:** `src/context/AuthContext.jsx` (registro, ingreso y cierre con Firebase Auth; perfil escuchado en tiempo real con `onSnapshot`).

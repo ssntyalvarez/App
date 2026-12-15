@@ -42,3 +42,14 @@ describe('orden por “me sirvió”', () => {
     expect(reviews.map((r) => r.id)).toEqual(['a', 'b', 'c'])
   })
 })
+
+describe('notas de Metacritic cargadas a mano', async () => {
+  const { withManualScore } = await import('../../src/lib/manualScores.js')
+  it('completa la nota de GTA VI cuando RAWG no la tiene', () => {
+    expect(withManualScore({ id: 972995, metacritic: null }).metacritic).toBe(98)
+  })
+  it('no pisa una nota que ya viene de RAWG ni toca otros juegos', () => {
+    expect(withManualScore({ id: 972995, metacritic: 90 }).metacritic).toBe(90)
+    expect(withManualScore({ id: 1, metacritic: null }).metacritic).toBeNull()
+  })
+})

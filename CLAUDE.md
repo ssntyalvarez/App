@@ -40,7 +40,7 @@ Las evidencias nuevas se guardan como JPEG reducidas en `docs/evidencias/iteraci
 
 ## Reglas de trabajo
 
-- No inventar puntuaciones, usuarios, reseñas ni votos; no mostrar la nota de usuarios de RAWG como si fuera de la comunidad.
+- No inventar puntuaciones, usuarios, reseñas ni votos; no mostrar la nota de usuarios de RAWG como si fuera de la comunidad. Excepción pedida por el autor: notas de Metacritic cargadas a mano en `src/lib/manualScores.js` (hoy solo GTA VI) para juegos que RAWG todavía no puntuó. La selección del inicio (destacado, “Populares ahora”, primeros de “Mejor puntuados”) está en `src/pages/Home.jsx`.
 - Pedir autorización antes de: funciones fuera del alcance acordado, servicios pagos o con facturación (p. ej. Firebase Storage/Blaze), publicar o desplegar, fusionar con `main`.
 - No commitear `node_modules/`, `dist/`, `.env`, `test-results/`.
 - Registrar cada iteración en `docs/BITACORA.md` con pruebas y evidencias reales.

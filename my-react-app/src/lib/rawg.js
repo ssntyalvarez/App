@@ -1,4 +1,5 @@
 // Cliente del proxy /api/rawg. Nunca llama a RAWG directamente ni conoce la clave.
+import { withManualScore } from './manualScores.js'
 
 export class RawgError extends Error {
   constructor(message, code, status) {
@@ -64,9 +65,9 @@ export const fetchGames = ({ search, genre, platform, year, ordering, page = 1, 
     ordering,
     page,
     page_size: pageSize,
-  })
+  }).then((data) => ({ ...data, results: data.results.map(withManualScore) }))
 
-export const fetchGame = (id) => request({ resource: 'game', id })
+export const fetchGame = (id) => request({ resource: 'game', id }).then(withManualScore)
 export const fetchScreenshots = (id) => request({ resource: 'screenshots', id })
 export const fetchGenres = () => request({ resource: 'genres' })
 export const fetchPlatforms = () => request({ resource: 'platforms' })
